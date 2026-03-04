@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ResuMatch AI{% endblock %}
+
+{% block content %}
+<div class="page-header animate__animated animate__fadeInDown">
+    <h1 class="page-title">
+        <span class="gradient-text">AI Dashboard</span>
+    </h1>
+    <p class="page-subtitle">Real-time resume matching powered by TF-IDF &amp; Cosine Similarity</p>
+</div>
+
+<!-- ─── Stats Cards ────────────────────────────────────────────── -->
+<div class="row g-4 mb-5">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card animate__animated animate__fadeInUp" style="--delay:.0s">
+            <div class="stat-icon bg-purple">
+                <i class="bi bi-file-earmark-person-fill"></i>
+            </div>
+            <div class="stat-body">
+                <div class="stat-value">{{ stats.total_resumes }}</div>
+                <div class="stat-label">Resumes Uploaded</div>
+            </div>
+            <div class="stat-badge up"><i class="bi bi-arrow-up-short"></i>Active</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card animate__animated animate__fadeInUp" style="--delay:.1s">
+            <div class="stat-icon bg-blue">
+                <i class="bi bi-briefcase-fill"></i>
+            </div>
+            <div class="stat-body">
+                <div class="stat-value">{{ stats.total_jobs }}</div>
+                <div class="stat-label">Job Descriptions</div>
+            </div>
+            <div class="stat-badge up"><i class="bi bi-arrow-up-short"></i>Active</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card animate__animated animate__fadeInUp" style="--delay:.2s">
+            <div class="stat-icon bg-green">
+                <i class="bi bi-diagram-3-fill"></i>
+            </div>
+            <div class="stat-body">
+                <div class="stat-value">{{ stats.total_matches }}</div>
+                <div class="stat-label">Matches Run</div>
+            </div>
+            <div class="stat-badge up"><i class="bi bi-arrow-up-short"></i>Total</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card animate__animated animate__fadeInUp" style="--delay:.3s">
+            <div class="stat-icon bg-orange">
+                <i class="bi bi-percent"></i>
+            </div>
+            <div class="stat-body">
+                <div class="stat-value">{{ stats.avg_score }}%</div>
+                <div class="stat-label">Avg. Match Score</div>
+            </div>
+            <div class="stat-badge neutral"><i class="bi bi-dash"></i>Overall</div>
+        </div>
+    </div>
+</div>
+
+<!-- ─── How It Works ──────────────────────────────────────────── -->
+<div class="row g-4 mb-5">
+    <div class="col-12">
+        <div class="glass-card">
+            <div class="card-header-custom">
+                <i class="bi bi-cpu-fill me-2 text-purple"></i>
+                <h2 class="card-title-custom">How the Algorithm Works</h2>
+            </div>
+            <div class="algo-steps">
+                <div class="algo-step">
+                    <div class="step-num">01</div>
+                    <div class="step-icon"><i class="bi bi-upload"></i></div>
+                    <h3 class="step-title">Upload Documents</h3>
+                    <p class="step-desc">Upload PDF/DOCX resumes and a job description. Text is automatically extracted.
+                    </p>
+                </div>
+                <div class="algo-arrow"><i class="bi bi-arrow-right-circle-fill"></i></div>
+                <div class="algo-step">
+                    <div class="step-num">02</div>
+                    <div class="step-icon"><i class="bi bi-scissors"></i></div>
+                    <h3 class="step-title">NLP Preprocessing</h3>
+                    <p class="step-desc">Tokenisation → Stopword removal → Lemmatisation using NLTK.</p>
+                </div>
+                <div class="algo-arrow"><i class="bi bi-arrow-right-circle-fill"></i></div>
+                <div class="algo-step">
+                    <div class="step-num">03</div>
+                    <div class="step-icon"><i class="bi bi-table"></i></div>
+                    <h3 class="step-title">TF-IDF Vectorisation</h3>
+                    <p class="step-desc">Converts text into high-dimensional numerical vectors (unigrams + bigrams).</p>
+                </div>
+                <div class="algo-arrow"><i class="bi bi-arrow-right-circle-fill"></i></div>
+                <div class="algo-step">
+                    <div class="step-num">04</div>
+                    <div class="step-icon"><i class="bi bi-graph-up"></i></div>
+                    <h3 class="step-title">Cosine Similarity</h3>
+                    <p class="step-desc">Measures angular distance between JD vector and each resume vector → similarity
+                        score.</p>
+                </div>
+                <div class="algo-arrow"><i class="bi bi-arrow-right-circle-fill"></i></div>
+                <div class="algo-step">
+                    <div class="step-num">05</div>
+                    <div class="step-icon"><i class="bi bi-trophy-fill"></i></div>
+                    <h3 class="step-title">Rank & Feedback</h3>
+                    <p class="step-desc">Candidates are ranked, skill gaps identified, and personalised feedback
+                        generated.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Recent Results + Quick Actions ──────────────────────── -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="glass-card h-100">
+            <div class="card-header-custom">
+                <i class="bi bi-bar-chart-fill me-2 text-blue"></i>
+                <h2 class="card-title-custom">Recent Match Results</h2>
+            </div>
+            {% if recent_results %}
+            <div class="recent-results-list">
+                {% for r in recent_results %}
+                <div class="result-row">
+                    <div class="result-rank">#{{ r.rank }}</div>
+                    <div class="result-info">
+                        <span class="result-name">{{ r.resume.candidate_name }}</span>
+                        <span class="result-job">{{ r.job_description.title }}</span>
+                    </div>
+                    <div
+                        class="score-pill score-{{ 'excellent' if r.similarity_score >= 80 else 'good' if r.similarity_score >= 60 else 'fair' if r.similarity_score >= 40 else 'poor' }}">
+                        {{ r.similarity_score }}%
+                    </div>
+                    <a href="{{ url_for('candidate_detail', result_id=r.id) }}" class="btn-icon-sm">
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <p>No matches yet. Upload resumes and a job description to get started.</p>
+                <a href="{{ url_for('upload_page') }}" class="btn-primary-custom">Upload Now</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="glass-card h-100">
+            <div class="card-header-custom">
+                <i class="bi bi-lightning-charge-fill me-2 text-orange"></i>
+                <h2 class="card-title-custom">Quick Actions</h2>
+            </div>
+            <div class="quick-actions">
+                <a href="{{ url_for('upload_page') }}" class="quick-action-btn" id="qa-upload">
+                    <div class="qa-icon bg-purple"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+                    <div class="qa-text">
+                        <span class="qa-title">Upload Resumes</span>
+                        <span class="qa-desc">Add PDF or DOCX files</span>
+                    </div>
+                    <i class="bi bi-chevron-right qa-arrow"></i>
+                </a>
+                <a href="{{ url_for('upload_page') }}#job-section" class="quick-action-btn" id="qa-job">
+                    <div class="qa-icon bg-blue"><i class="bi bi-briefcase-fill"></i></div>
+                    <div class="qa-text">
+                        <span class="qa-title">Add Job Description</span>
+                        <span class="qa-desc">Paste or upload JD</span>
+                    </div>
+                    <i class="bi bi-chevron-right qa-arrow"></i>
+                </a>
+                <a href="{{ url_for('results_page') }}" class="quick-action-btn" id="qa-results">
+                    <div class="qa-icon bg-green"><i class="bi bi-bar-chart-fill"></i></div>
+                    <div class="qa-text">
+                        <span class="qa-title">View Results</span>
+                        <span class="qa-desc">See rankings & scores</span>
+                    </div>
+                    <i class="bi bi-chevron-right qa-arrow"></i>
+                </a>
+                <a href="{{ url_for('jobs_page') }}" class="quick-action-btn" id="qa-jobs">
+                    <div class="qa-icon bg-orange"><i class="bi bi-collection-fill"></i></div>
+                    <div class="qa-text">
+                        <span class="qa-title">Manage Job Posts</span>
+                        <span class="qa-desc">View stored JDs</span>
+                    </div>
+                    <i class="bi bi-chevron-right qa-arrow"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

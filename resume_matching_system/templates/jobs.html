@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Job Descriptions — ResuMatch AI{% endblock %}
+
+{% block content %}
+<div class="page-header animate__animated animate__fadeInDown">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+        <div>
+            <h1 class="page-title"><span class="gradient-text">Job Descriptions</span></h1>
+            <p class="page-subtitle">All saved positions — click a card to view match results</p>
+        </div>
+        <a href="{{ url_for('upload_page') }}#job-section" class="btn-primary-custom">
+            <i class="bi bi-plus-lg me-1"></i>Add Job Description
+        </a>
+    </div>
+</div>
+
+{% if jobs %}
+
+<!-- ─── Summary Bar ───────────────────────────────────────────── -->
+<div class="glass-card mb-4 animate__animated animate__fadeInUp"
+    style="background:linear-gradient(135deg,rgba(37,99,235,.08),rgba(124,58,237,.06));border-color:rgba(96,165,250,.15);padding:18px 24px;">
+    <div style="display:flex;align-items:center;gap:28px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:40px;height:40px;background:linear-gradient(135deg,var(--blue-d),var(--purple-d));
+                  border-radius:8px;display:grid;place-items:center;color:#fff;font-size:18px;">
+                <i class="bi bi-briefcase-fill"></i>
+            </div>
+            <div>
+                <div style="font-size:20px;font-weight:800;">{{ jobs|length }}</div>
+                <div style="font-size:11px;color:var(--text-secondary);">Job Position{{ 's' if jobs|length != 1 }}</div>
+            </div>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted);">
+            <i class="bi bi-info-circle me-1"></i>
+            Select a position to view its candidate rankings, or add a new one.
+        </div>
+    </div>
+</div>
+
+<!-- ─── Jobs Grid ─────────────────────────────────────────────── -->
+<div class="jobs-grid">
+    {% for job in jobs %}
+    <div class="job-card animate__animated animate__fadeInUp" style="animation-delay:{{ loop.index0 * 0.06 }}s">
+
+        <!-- Title + Company -->
+        <div>
+            <div class="job-card-title">{{ job.title }}</div>
+            {% if job.company %}
+            <div class="job-card-company">
+                <i class="bi bi-building"></i>{{ job.company }}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Text Preview -->
+        <div class="job-card-preview">{{ job.raw_text[:280] }}{% if job.raw_text|length > 280 %}…{% endif %}</div>
+
+        <!-- Required Skills Preview -->
+        {% if job.required_skills %}
+        {% set rskills = job.required_skills | from_json %}
+        {% if rskills %}
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            {% for sk in rskills[:8] %}
+            <span class="keyword-tag">{{ sk }}</span>
+            {% endfor %}
+            {% if rskills|length > 8 %}
+            <span class="keyword-tag"
+                style="background:rgba(255,255,255,.05);border-color:var(--border-color);color:var(--text-muted);">
+                +{{ rskills|length - 8 }} more
+            </span>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- Footer -->
+        <div class="job-card-footer">
+            <div class="job-date">
+                <i class="bi bi-calendar3"></i>
+                {{ job.created_at.strftime('%b %d, %Y') }}
+            </div>
+            <div style="display:flex;gap:8px;">
+                <a href="{{ url_for('results_page', job_id=job.id) }}" class="view-detail-btn"
+                    style="font-size:12px;padding:6px 14px;">
+                    <i class="bi bi-bar-chart-fill"></i> Results
+                </a>
+                <button class="btn-danger-custom" style="font-size:12px;padding:6px 12px;"
+                    onclick="deleteJob({{ job.id }}, this)" title="Delete this job description">
+                    <i class="bi bi-trash3-fill"></i>
+                </button>
+            </div>
+        </div>
+
+    </div>
+    {% endfor %}
+</div>
+
+{% else %}
+
+<!-- ─── Empty State ───────────────────────────────────────────── -->
+<div class="glass-card animate__animated animate__fadeIn">
+    <div class="empty-state">
+        <i class="bi bi-briefcase"></i>
+        <p>No job descriptions saved yet.<br>Add your first position to start matching candidates.</p>
+        <a href="{{ url_for('upload_page') }}#job-section" class="btn-primary-custom">
+            <i class="bi bi-plus-lg me-2"></i>Add Job Description
+        </a>
+    </div>
+</div>
+
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function deleteJob(jobId, btn) {
+        if (!confirm('Delete this job description and all its match results?\nThis cannot be undone.')) return;
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        try {
+            const resp = await fetch(`/api/jobs/${jobId}`, { method: 'DELETE' });
+            const data = await resp.json();
+            if (resp.ok && data.success) {
+                // Fade out the card
+                const card = btn.closest('.job-card');
+                card.style.transition = 'opacity .35s, transform .35s';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(.96)';
+                setTimeout(() => { card.remove(); checkEmpty(); }, 380);
+                window.RMA && window.RMA.showToast('Job description deleted.');
+            } else {
+                window.RMA && window.RMA.showToast(data.error || 'Delete failed', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-trash3-fill"></i>';
+            }
+        } catch (err) {
+            window.RMA && window.RMA.showToast('Network error — ' + err.message, 'error');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-trash3-fill"></i>';
+        }
+    }
+
+    function checkEmpty() {
+        const grid = document.querySelector('.jobs-grid');
+        if (grid && grid.children.length === 0) {
+            location.reload(); // Show empty state
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Upload — ResuMatch AI{% endblock %}
+
+{% block content %}
+<div class="page-header animate__animated animate__fadeInDown">
+    <h1 class="page-title"><span class="gradient-text">Upload Documents</span></h1>
+    <p class="page-subtitle">Upload resumes and a job description to begin matching</p>
+</div>
+
+<div class="row g-4">
+    <!-- ─── Resume Upload ──────────────────────────────────────── -->
+    <div class="col-lg-6">
+        <div class="glass-card h-100 animate__animated animate__fadeInLeft">
+            <div class="card-header-custom">
+                <i class="bi bi-file-earmark-person-fill me-2 text-purple"></i>
+                <h2 class="card-title-custom">Upload Resumes</h2>
+                <span class="badge-count ms-auto" id="resumeCount">0 resumes</span>
+            </div>
+
+            <!-- Drop Zone -->
+            <div class="drop-zone" id="resumeDropZone">
+                <div class="drop-zone-icon">
+                    <i class="bi bi-cloud-arrow-up-fill"></i>
+                </div>
+                <p class="drop-title">Drag &amp; Drop Resumes Here</p>
+                <p class="drop-sub">or click to browse</p>
+                <p class="drop-hint"><i class="bi bi-info-circle me-1"></i>PDF, DOCX, TXT supported • Max 16 MB each</p>
+                <input type="file" id="resumeInput" multiple accept=".pdf,.docx,.txt" class="d-none" />
+            </div>
+
+            <!-- File Preview List -->
+            <div class="file-list" id="resumeFileList"></div>
+
+            <!-- Upload Button -->
+            <button class="btn-primary-custom w-100 mt-3" id="uploadResumesBtn" disabled>
+                <i class="bi bi-cloud-arrow-up-fill me-2"></i>Upload Resumes
+            </button>
+
+            <!-- Progress -->
+            <div class="upload-progress d-none" id="resumeProgress">
+                <div class="progress-bar-track">
+                    <div class="progress-bar-fill" id="resumeProgressFill"></div>
+                </div>
+                <span id="resumeProgressText">Uploading…</span>
+            </div>
+
+            <!-- Results -->
+            <div id="resumeUploadResults"></div>
+        </div>
+    </div>
+
+    <!-- ─── Job Description Upload ─────────────────────────────── -->
+    <div class="col-lg-6" id="job-section">
+        <div class="glass-card h-100 animate__animated animate__fadeInRight">
+            <div class="card-header-custom">
+                <i class="bi bi-briefcase-fill me-2 text-blue"></i>
+                <h2 class="card-title-custom">Job Description</h2>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label-custom" for="jobTitle">Job Title *</label>
+                <input type="text" id="jobTitle" class="input-custom"
+                    placeholder="e.g. Senior Machine Learning Engineer" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label-custom" for="jobCompany">Company Name</label>
+                <input type="text" id="jobCompany" class="input-custom" placeholder="e.g. Google" />
+            </div>
+
+            <!-- Tabs: Text / File -->
+            <div class="tab-group mb-3">
+                <button class="tab-btn active" id="tabText" data-tab="text">
+                    <i class="bi bi-pencil-square me-1"></i>Paste Text
+                </button>
+                <button class="tab-btn" id="tabFile" data-tab="file">
+                    <i class="bi bi-file-earmark-arrow-up me-1"></i>Upload File
+                </button>
+            </div>
+
+            <div id="tabTextContent">
+                <label class="form-label-custom" for="jobText">Job Description Text *</label>
+                <textarea id="jobText" class="input-custom textarea-custom"
+                    placeholder="Paste the full job description here…&#10;&#10;Include requirements, skills, responsibilities, etc."></textarea>
+                <div class="char-counter"><span id="jdCharCount">0</span> characters</div>
+            </div>
+
+            <div id="tabFileContent" class="d-none">
+                <div class="drop-zone drop-zone-sm" id="jdDropZone">
+                    <i class="bi bi-cloud-arrow-up-fill"></i>
+                    <p>Drop JD file here or click to browse</p>
+                    <input type="file" id="jdFileInput" accept=".pdf,.docx,.txt" class="d-none" />
+                </div>
+                <div id="jdFileName" class="file-name-badge d-none"></div>
+            </div>
+
+            <button class="btn-primary-custom w-100 mt-3" id="uploadJobBtn">
+                <i class="bi bi-briefcase-fill me-2"></i>Save Job Description
+            </button>
+
+            <div id="jobUploadResult"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ─── Run Matching Section ────────────────────────────────────── -->
+<div class="glass-card mt-4 animate__animated animate__fadeInUp" id="matchSection" style="display:none!important;">
+    <div class="card-header-custom">
+        <i class="bi bi-diagram-3-fill me-2 text-green"></i>
+        <h2 class="card-title-custom">Run Matching</h2>
+    </div>
+    <div class="match-ready-content">
+        <div class="match-info">
+            <div class="match-info-item">
+                <i class="bi bi-file-earmark-person-fill text-purple"></i>
+                <span id="matchResumeCount">— resumes ready</span>
+            </div>
+            <div class="match-info-sep"><i class="bi bi-x-lg"></i></div>
+            <div class="match-info-item">
+                <i class="bi bi-briefcase-fill text-blue"></i>
+                <span id="matchJobName">No job selected</span>
+            </div>
+        </div>
+        <button class="btn-match" id="runMatchBtn">
+            <i class="bi bi-lightning-charge-fill me-2"></i>Run AI Match
+        </button>
+    </div>
+    <div class="upload-progress d-none" id="matchProgress">
+        <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="matchProgressFill"
+                style="width:100%;animation: indeterminate 1.5s infinite linear;"></div>
+        </div>
+        <span>Calculating cosine similarity scores…</span>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+{% endblock %}

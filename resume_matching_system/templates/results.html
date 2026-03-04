@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Results — ResuMatch AI{% endblock %}
+
+{% block content %}
+<div class="page-header animate__animated animate__fadeInDown">
+    <h1 class="page-title"><span class="gradient-text">Match Results</span></h1>
+    <p class="page-subtitle">Candidate rankings by cosine similarity score</p>
+</div>
+
+<div class="results-layout">
+
+    <!-- ─── Left Panel: Job Selector ─────────────────────────────── -->
+    <aside class="results-sidebar-panel animate__animated animate__fadeInLeft">
+        <div class="glass-card">
+            <div class="card-header-custom">
+                <i class="bi bi-briefcase-fill me-2 text-blue"></i>
+                <h2 class="card-title-custom">Job Positions</h2>
+            </div>
+
+            {% if jobs %}
+            <div class="job-select-list">
+                {% for job in jobs %}
+                <button class="job-select-btn {% if current_job and current_job.id == job.id %}active{% endif %}"
+                    onclick="window.location='{{ url_for('results_page', job_id=job.id) }}'">
+                    <span>{{ job.title }}</span>
+                    {% if job.company %}
+                    <span class="job-select-company">{{ job.company }}</span>
+                    {% endif %}
+                </button>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding:24px 0">
+                <i class="bi bi-briefcase"></i>
+                <p>No job descriptions yet.</p>
+                <a href="{{ url_for('upload_page') }}" class="btn-primary-custom"
+                    style="font-size:13px;padding:8px 18px;">
+                    Add One
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- ─── Main Panel: Candidate Rankings ───────────────────────── -->
+    <main class="results-main animate__animated animate__fadeInRight">
+
+        {% if current_job %}
+        <!-- Job Summary Banner -->
+        <div class="glass-card mb-4"
+            style="background:linear-gradient(135deg,rgba(124,58,237,.1),rgba(37,99,235,.07));border-color:rgba(167,139,250,.2)">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                <div>
+                    <div
+                        style="font-size:11px;color:var(--purple);font-weight:700;letter-spacing:1px;margin-bottom:4px;">
+                        CURRENT POSITION</div>
+                    <div style="font-size:18px;font-weight:700;">{{ current_job.title }}</div>
+                    {% if current_job.company %}
+                    <div style="font-size:13px;color:var(--text-secondary);margin-top:2px;">
+                        <i class="bi bi-building me-1"></i>{{ current_job.company }}
+                    </div>
+                    {% endif %}
+                </div>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <div
+                        style="text-align:center;padding:8px 18px;background:rgba(255,255,255,.04);border:1px solid var(--border-color);border-radius:10px;">
+                        <div style="font-size:22px;font-weight:800;color:var(--purple);">{{ results|length }}</div>
+                        <div style="font-size:11px;color:var(--text-secondary);">Candidates</div>
+                    </div>
+                    {% if results %}
+                    <div
+                        style="text-align:center;padding:8px 18px;background:rgba(255,255,255,.04);border:1px solid var(--border-color);border-radius:10px;">
+                        <div style="font-size:22px;font-weight:800;color:var(--green);">{{ results[0].similarity_score
+                            }}%</div>
+                        <div style="font-size:11px;color:var(--text-secondary);">Top Score</div>
+                    </div>
+                    {% endif %}
+                    <a href="{{ url_for('upload_page') }}" class="btn-primary-custom"
+                        style="font-size:13px;padding:9px 18px;">
+                        <i class="bi bi-plus-lg me-1"></i>Re-run Match
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if results %}
+        <div class="candidate-list">
+            {% for r in results %}
+            {% set score = r.similarity_score %}
+            {% set sc = 'excellent' if score >= 80 else 'good' if score >= 60 else 'fair' if score >= 40 else 'poor' %}
+
+            <div class="candidate-card border-{{ sc }}"
+                onclick="window.location='{{ url_for('candidate_detail', result_id=r.id) }}'">
+
+                <!-- Rank -->
+                <div class="rank-number rank-{{ r.rank }}">#{{ r.rank }}</div>
+
+                <!-- Avatar -->
+                <div class="candidate-avatar">
+                    {{ (r.resume.candidate_name or 'U')[0].upper() }}
+                </div>
+
+                <!-- Info -->
+                <div class="candidate-info">
+                    <div class="candidate-name">{{ r.resume.candidate_name or r.resume.original_filename }}</div>
+                    <div class="candidate-file">
+                        <i class="bi bi-file-earmark-text me-1 text-blue"></i>{{ r.resume.original_filename }}
+                    </div>
+                    <div class="candidate-keywords">
+                        {% if r.matched_keywords %}
+                        {% set kws = r.matched_keywords | from_json %}
+                        {% for kw in kws[:5] %}
+                        <span class="keyword-tag">{{ kw }}</span>
+                        {% endfor %}
+                        {% endif %}
+                        {% if r.missing_keywords %}
+                        {% set mks = r.missing_keywords | from_json %}
+                        {% for mk in mks[:3] %}
+                        <span class="keyword-tag missing">-{{ mk }}</span>
+                        {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Score Circle -->
+                <div class="score-circle" data-score="{{ score }}"></div>
+
+                <!-- Detail Link -->
+                <a href="{{ url_for('candidate_detail', result_id=r.id) }}" class="view-detail-btn"
+                    onclick="event.stopPropagation()">
+                    View <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            {% endfor %}
+        </div>
+
+        {% elif current_job %}
+        <div class="glass-card">
+            <div class="empty-state">
+                <i class="bi bi-diagram-3"></i>
+                <p>No matching results yet for <strong>{{ current_job.title }}</strong>.<br>
+                    Upload resumes and run the AI matching engine first.</p>
+                <a href="{{ url_for('upload_page') }}" class="btn-primary-custom">
+                    <i class="bi bi-lightning-charge-fill me-2"></i>Go to Upload
+                </a>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="glass-card">
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <p>No data yet. Upload resumes and a job description to get started.</p>
+                <a href="{{ url_for('upload_page') }}" class="btn-primary-custom">
+                    <i class="bi bi-cloud-arrow-up-fill me-2"></i>Upload Now
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add from_json filter support on the client side isn't needed here —
+    // Jinja renders server-side. Re-render score rings after page load.
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.RMA) window.RMA.renderScoreRings();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block title %}{{ resume.candidate_name or resume.original_filename }} — ResuMatch AI{% endblock %}
+
+{% block content %}
+
+<!-- ─── Back Button ────────────────────────────────────────────── -->
+<div class="mb-4 animate__animated animate__fadeInDown">
+    <a href="{{ url_for('results_page', job_id=job.id) }}" class="btn-secondary-custom">
+        <i class="bi bi-arrow-left"></i> Back to Results
+    </a>
+</div>
+
+<!-- ─── Hero Banner ───────────────────────────────────────────── -->
+{% set score = result.similarity_score %}
+{% set sc = 'excellent' if score >= 80 else 'good' if score >= 60 else 'fair' if score >= 40 else 'poor' %}
+{% set sc_color = '#34d399' if sc == 'excellent' else '#60a5fa' if sc == 'good' else '#fb923c' if sc == 'fair' else
+'#f87171' %}
+
+<div class="detail-hero animate__animated animate__fadeInUp">
+    <!-- Avatar -->
+    <div class="detail-avatar">
+        {{ (resume.candidate_name or 'U')[0].upper() }}
+    </div>
+
+    <!-- Meta -->
+    <div class="detail-meta">
+        <div class="detail-name">{{ resume.candidate_name or 'Unknown Candidate' }}</div>
+        <div class="detail-filename">
+            <i class="bi bi-file-earmark-text me-1 text-blue"></i>{{ resume.original_filename }}
+        </div>
+        <div class="detail-badges">
+            <span class="detail-badge"
+                style="background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.25);color:var(--purple);">
+                <i class="bi bi-trophy-fill"></i> Rank #{{ result.rank }}
+            </span>
+            <span class="detail-badge"
+                style="background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.2);color:var(--blue);">
+                <i class="bi bi-briefcase-fill"></i> {{ job.title }}
+            </span>
+            {% if job.company %}
+            <span class="detail-badge"
+                style="background:rgba(255,255,255,.04);border:1px solid var(--border-color);color:var(--text-secondary);">
+                <i class="bi bi-building"></i> {{ job.company }}
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Score -->
+    <div class="detail-score-ring">
+        <div class="score-circle" data-score="{{ score }}"
+            style="width:96px;height:96px;display:grid;place-items:center;position:relative;"></div>
+        <div class="detail-score-label" style="margin-top:6px;">Similarity Score</div>
+    </div>
+</div>
+
+<!-- ─── Two-Column Body ───────────────────────────────────────── -->
+<div class="row g-4">
+
+    <!-- Left Column -->
+    <div class="col-lg-6">
+
+        <!-- Matched Keywords -->
+        <div class="glass-card mb-4 animate__animated animate__fadeInLeft">
+            <div class="card-header-custom">
+                <i class="bi bi-check-circle-fill me-2 text-green"></i>
+                <h2 class="card-title-custom">Matched Skills</h2>
+                <span class="badge-count ms-auto"
+                    style="background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.25);color:var(--green);">
+                    {{ matched_keywords|length }}
+                </span>
+            </div>
+            {% if matched_keywords %}
+            <div class="skill-tags">
+                {% for kw in matched_keywords %}
+                <span class="skill-tag matched"><i class="bi bi-check2 me-1"></i>{{ kw }}</span>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="font-size:13px;color:var(--text-muted);">No direct keyword matches found.</p>
+            {% endif %}
+        </div>
+
+        <!-- Missing Keywords -->
+        <div class="glass-card mb-4 animate__animated animate__fadeInLeft" style="animation-delay:.1s">
+            <div class="card-header-custom">
+                <i class="bi bi-x-circle-fill me-2 text-red"></i>
+                <h2 class="card-title-custom">Missing Skills / Gaps</h2>
+                <span class="badge-count ms-auto"
+                    style="background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.2);color:var(--red);">
+                    {{ missing_keywords|length }}
+                </span>
+            </div>
+            {% if missing_keywords %}
+            <div class="skill-tags">
+                {% for mk in missing_keywords %}
+                <span class="skill-tag missing"><i class="bi bi-dash me-1"></i>{{ mk }}</span>
+                {% endfor %}
+            </div>
+            <p style="font-size:12px;color:var(--text-muted);margin-top:12px;">
+                <i class="bi bi-info-circle me-1"></i>
+                These keywords appear in the job description but were not detected in this resume.
+            </p>
+            {% else %}
+            <p style="font-size:13px;color:var(--green);">
+                <i class="bi bi-check-circle-fill me-1"></i>Great coverage — no significant gaps detected!
+            </p>
+            {% endif %}
+        </div>
+
+        <!-- Extracted Skills from Resume -->
+        {% if resume.extracted_skills %}
+        {% set all_skills = resume.extracted_skills | from_json %}
+        <div class="glass-card animate__animated animate__fadeInLeft" style="animation-delay:.2s">
+            <div class="card-header-custom">
+                <i class="bi bi-stars me-2 text-purple"></i>
+                <h2 class="card-title-custom">All Resume Skills</h2>
+            </div>
+            <div class="skill-tags">
+                {% for sk in all_skills %}
+                <span class="skill-tag neutral">{{ sk }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Right Column -->
+    <div class="col-lg-6">
+
+        <!-- AI Feedback -->
+        <div class="glass-card mb-4 animate__animated animate__fadeInRight">
+            <div class="card-header-custom">
+                <i class="bi bi-robot me-2 text-purple"></i>
+                <h2 class="card-title-custom">AI Feedback</h2>
+            </div>
+
+            {% if feedback %}
+            {% if feedback.summary %}
+            <div class="feedback-item mb-3">
+                <strong
+                    style="display:block;font-size:12px;color:var(--purple);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;">Summary</strong>
+                {{ feedback.summary }}
+            </div>
+            {% endif %}
+
+            {% if feedback.strengths %}
+            <div style="margin-bottom:14px;">
+                <div
+                    style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">
+                    <i class="bi bi-hand-thumbs-up-fill me-1"></i>Strengths
+                </div>
+                {% for s in feedback.strengths %}
+                <div class="feedback-item strength">{{ s }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if feedback.improvements %}
+            <div>
+                <div
+                    style="font-size:12px;font-weight:700;color:var(--orange);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">
+                    <i class="bi bi-arrow-up-circle-fill me-1"></i>Areas to Improve
+                </div>
+                {% for imp in feedback.improvements %}
+                <div class="feedback-item improvement">{{ imp }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if feedback.recommendation %}
+            <div
+                style="margin-top:16px;padding:14px 18px;background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.2);border-radius:10px;">
+                <div style="font-size:12px;font-weight:700;color:var(--purple);margin-bottom:6px;">
+                    <i class="bi bi-lightbulb-fill me-1"></i>Recommendation
+                </div>
+                <div style="font-size:14px;color:var(--text-secondary);">{{ feedback.recommendation }}</div>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <p style="font-size:13px;color:var(--text-muted);">No feedback generated for this candidate.</p>
+            {% endif %}
+        </div>
+
+        <!-- Score Breakdown Bar -->
+        <div class="glass-card animate__animated animate__fadeInRight" style="animation-delay:.1s">
+            <div class="card-header-custom">
+                <i class="bi bi-bar-chart-fill me-2 text-blue"></i>
+                <h2 class="card-title-custom">Score Breakdown</h2>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+
+                <!-- Overall Match -->
+                <div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+                        <span style="font-weight:600;">Overall Similarity</span>
+                        <span style="color:{{ sc_color }};font-weight:700;">{{ score }}%</span>
+                    </div>
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="overallBar"
+                            style="width:0%;background:linear-gradient(90deg,{{ sc_color }},{{ sc_color }}99);"></div>
+                    </div>
+                </div>
+
+                <!-- Keyword Coverage -->
+                {% set total_jd_skills = (job.required_skills | from_json)|length if job.required_skills else 1 %}
+                {% set coverage = ((matched_keywords|length / [total_jd_skills, 1]|max) * 100)|round(1) %}
+                <div>
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+                        <span style="font-weight:600;">Keyword Coverage</span>
+                        <span style="color:var(--blue);font-weight:700;">{{ coverage }}%</span>
+                    </div>
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="coverageBar"
+                            style="width:0%;background:linear-gradient(90deg,var(--blue),var(--purple));"></div>
+                    </div>
+                </div>
+
+                <!-- Rank Percentile (approx) -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;">
+                    <div
+                        style="text-align:center;padding:14px;background:rgba(255,255,255,.03);border:1px solid var(--border-color);border-radius:10px;">
+                        <div style="font-size:22px;font-weight:800;color:var(--purple);">#{{ result.rank }}</div>
+                        <div style="font-size:11px;color:var(--text-muted);">Rank</div>
+                    </div>
+                    <div
+                        style="text-align:center;padding:14px;background:rgba(255,255,255,.03);border:1px solid var(--border-color);border-radius:10px;">
+                        <div style="font-size:22px;font-weight:800;color:var(--green);">{{ matched_keywords|length }}
+                        </div>
+                        <div style="font-size:11px;color:var(--text-muted);">Matched Keywords</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ─── Highlighted Resume Text ──────────────────────────────── -->
+{% if result.highlighted_text %}
+<div class="glass-card mt-4 animate__animated animate__fadeInUp">
+    <div class="card-header-custom">
+        <i class="bi bi-file-earmark-text-fill me-2 text-blue"></i>
+        <h2 class="card-title-custom">Resume Preview (Keyword Highlights)</h2>
+    </div>
+    <div style="font-size:13px;line-height:1.9;color:var(--text-secondary);
+              max-height:400px;overflow-y:auto;padding:4px 0;white-space:pre-wrap;font-family:monospace;">
+        {{ result.highlighted_text | safe }}
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.RMA) window.RMA.renderScoreRings();
+
+        // Animate progress bars
+        const overall = document.getElementById('overallBar');
+        const coverage = document.getElementById('coverageBar');
+        setTimeout(() => {
+            if (overall) overall.style.width = '{{ score }}%';
+            if (coverage) coverage.style.width = '{{ coverage }}%';
+        }, 300);
+    });
+</script>
+{% endblock %}
